@@ -94,3 +94,47 @@ def make_icosphere(subdivisions=2, color=(120, 180, 255)):
         (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
     ]
     verts = [np.array(v) / np.linalg.norm(v) for v in verts]
+
+    for _ in range(subdivisions):
+        new_faces = []
+        cache = {}
+
+        def midpoint(i1, i2):
+            key = tuple(sorted((i1, i2)))
+            if key in cache:
+                return cache[key]
+            m = (verts[i1] + verts[i2]) / 2
+            m = m / np.linalg.norm(m)
+            verts.append(m)
+            idx = len(verts) - 1
+            cache[key] = idx
+            return idx
+
+        for a, b, c in faces:
+            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
+            new_faces += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        faces = new_faces
+
+    return Mesh(np.array(verts), np.array(faces), color=color)
+
+
+def make_torus(major=1.4, minor=0.55, seg_major=36, seg_minor=18, color=(255, 150, 60)):
+    verts = []
+    faces = []
+    for i in range(seg_major):
+        theta = 2 * math.pi * i / seg_major
+        for j in range(seg_minor):
+            phi = 2 * math.pi * j / seg_minor
+            x = (major + minor * math.cos(phi)) * math.cos(theta)
+            y = minor * math.sin(phi)
+            z = (major + minor * math.cos(phi)) * math.sin(theta)
+            verts.append((x, y, z))
+    for i in range(seg_major):
+        for j in range(seg_minor):
+            a = i * seg_minor + j
+            b = ((i + 1) % seg_major) * seg_minor + j
+            c = ((i + 1) % seg_major) * seg_minor + (j + 1) % seg_minor
+            d = i * seg_minor + (j + 1) % seg_minor
+            faces.append((a, b, c))
+            faces.append((a, c, d))
+    return Mesh(np.array(verts), np.array(faces), color=color)

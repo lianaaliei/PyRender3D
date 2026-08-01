@@ -138,3 +138,28 @@ def make_torus(major=1.4, minor=0.55, seg_major=36, seg_minor=18, color=(255, 15
             faces.append((a, b, c))
             faces.append((a, c, d))
     return Mesh(np.array(verts), np.array(faces), color=color)
+
+
+def make_ground_plane(size=6.0, y=-1.4, color=(40, 44, 60)):
+    verts = [(-size, y, -size), (size, y, -size), (size, y, size), (-size, y, size)]
+    faces = [(0, 1, 2), (0, 2, 3)]
+    return Mesh(verts, faces, color=color)
+
+
+# ---------------------------------------------------------------------------
+# Renderer
+# ---------------------------------------------------------------------------
+class Renderer:
+    def __init__(self, width=640, height=640, bg=(10, 12, 22)):
+        self.width = width
+        self.height = height
+        self.bg = np.array(bg, dtype=float)
+
+    def render(self, objects, camera_pos, camera_target, light_pos,
+               fov=math.radians(45), ambient=0.18, spec_power=28):
+        w, h = self.width, self.height
+        framebuffer = np.tile(self.bg, (h, w, 1)).astype(float)
+        zbuffer = np.full((h, w), np.inf)
+
+        view = look_at(camera_pos, camera_target)
+        proj = perspective(fov, w / h, 0.1, 50.0)

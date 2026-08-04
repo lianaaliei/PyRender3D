@@ -207,3 +207,42 @@ class Renderer:
                 max_y = min(int(max(y0, y1, y2)) + 1, h)
                 if min_x >= max_x or min_y >= max_y:
                     continue
+
+                area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+                if abs(area) < 1e-9:
+                    continue
+
+                xs, ys = np.meshgrid(np.arange(min_x, max_x), np.arange(min_y, max_y))
+                w0 = ((x1 - xs) * (y2 - ys) - (x2 - xs) * (y1 - ys)) / area
+                w1 = ((x2 - xs) * (y0 - ys) - (x0 - xs) * (y2 - ys)) / area
+                w2 = 1 - w0 - w1
+
+                inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+                if not inside.any():
+                    continue
+
+                depth = w0 * z0 + w1 * z1 + w2 * z2
+                region_z = zbuffer[min_y:max_y, min_x:max_x]
+                closer = inside & (depth < region_z)
+                if not closer.any():
+                    continue
+
+                # lighting: Phong (ambient + diffuse + specular) using face normal
+                surf_point = (v0 + v1 + v2) / 3
+                light_dir = normalize((light_pos - surf_point)[None, :])[0]
+                diffuse = max(np.dot(face_normal, light_dir), 0.0)
+                half_vec = normalize((light_dir + normalize(view_dir[None, :])[0])[None, :])[0]
+                specular = max(np.dot(face_normal, half_vec), 0.0) ** spec_power
+
+                shade = min(ambient + 0.82 * diffuse, 1.0)
+                base_color = mesh.color * shade + np.array([255, 255, 255]) * specular * 0.5
+                base_color = np.clip(base_color, 0, 255)
+
+                region_fb = framebuffer[min_y:max_y, min_x:max_x]
+                region_fb[closer] = base_color
+                region_z[closer] = depth[closer]
+
+                zbuffer[min_y:max_y, min_x:max_x] = region_z
+                framebuffer[min_y:max_y, min_x:max_x] = region_fb
+
+        return np.clip(framebuffer, 0, 255).astype(np.uint8)

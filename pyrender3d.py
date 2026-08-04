@@ -163,3 +163,47 @@ class Renderer:
 
         view = look_at(camera_pos, camera_target)
         proj = perspective(fov, w / h, 0.1, 50.0)
+
+        for mesh, model in objects:
+            world_verts = (model[:3, :3] @ mesh.vertices.T).T + model[:3, 3]
+            world_h = np.hstack([world_verts, np.ones((len(world_verts), 1))])
+            cam_h = (view @ world_h.T).T
+            clip_h = (proj @ cam_h.T).T
+
+            w_clip = clip_h[:, 3]
+            w_clip_safe = np.where(np.abs(w_clip) < 1e-6, 1e-6, w_clip)
+            ndc = clip_h[:, :3] / w_clip_safe[:, None]
+
+            screen_x = (ndc[:, 0] * 0.5 + 0.5) * w
+            screen_y = (1 - (ndc[:, 1] * 0.5 + 0.5)) * h
+            screen_z = cam_h[:, 2]  # view-space depth for z-buffer / sorting
+
+            # normal matrix (no non-uniform scale used, so model[:3,:3] is fine)
+            normal_mat = model[:3, :3]
+
+            for face in mesh.faces:
+                i0, i1, i2 = face
+                v0, v1, v2 = world_verts[i0], world_verts[i1], world_verts[i2]
+                face_normal = np.cross(v1 - v0, v2 - v0)
+                norm = np.linalg.norm(face_normal)
+                if norm < 1e-9:
+                    continue
+                face_normal = face_normal / norm
+
+                view_dir = camera_pos - (v0 + v1 + v2) / 3
+                if np.dot(face_normal, view_dir) <= 0:
+                    continue  # backface cull
+
+                x0, y0, z0 = screen_x[i0], screen_y[i0], screen_z[i0]
+                x1, y1, z1 = screen_x[i1], screen_y[i1], screen_z[i1]
+                x2, y2, z2 = screen_x[i2], screen_y[i2], screen_z[i2]
+
+                if w_clip[i0] <= 0 or w_clip[i1] <= 0 or w_clip[i2] <= 0:
+                    continue
+
+                min_x = max(int(min(x0, x1, x2)), 0)
+                max_x = min(int(max(x0, x1, x2)) + 1, w)
+                min_y = max(int(min(y0, y1, y2)), 0)
+                max_y = min(int(max(y0, y1, y2)) + 1, h)
+                if min_x >= max_x or min_y >= max_y:
+                    continue

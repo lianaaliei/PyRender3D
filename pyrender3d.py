@@ -246,3 +246,48 @@ class Renderer:
                 framebuffer[min_y:max_y, min_x:max_x] = region_fb
 
         return np.clip(framebuffer, 0, 255).astype(np.uint8)
+
+
+# ---------------------------------------------------------------------------
+# Scenes
+# ---------------------------------------------------------------------------
+def build_scene(name):
+    if name == "sphere":
+        return [make_icosphere(subdivisions=3, color=(90, 170, 255)), make_ground_plane()]
+    elif name == "torus":
+        return [make_torus(color=(255, 130, 70)), make_ground_plane()]
+    elif name == "showcase":
+        return [
+            make_icosphere(subdivisions=2, color=(255, 90, 140)),
+            make_torus(major=1.0, minor=0.35, color=(90, 220, 200)),
+            make_ground_plane(size=8.0),
+        ]
+    else:
+        raise ValueError(f"unknown scene: {name}")
+
+
+def animate(scene_name, n_frames, out_prefix, width=560, height=560):
+    meshes = build_scene(scene_name)
+    renderer = Renderer(width=width, height=height)
+    frames = []
+
+    for f in range(n_frames):
+        t = f / n_frames * 2 * math.pi
+        objects = []
+        if scene_name == "showcase":
+            m0 = np.eye(4)
+            m0[:3, :3] = rotation_matrix(t * 0.6, t, 0)
+            m0[:3, 3] = [-1.3, 0.1, 0]
+            objects.append((meshes[0], m0))
+
+            m1 = np.eye(4)
+            m1[:3, :3] = rotation_matrix(0.4, -t * 1.3, t * 0.5)
+            m1[:3, 3] = [1.3, 0.0, 0]
+            objects.append((meshes[1], m1))
+
+            objects.append((meshes[2], np.eye(4)))
+        else:
+            m0 = np.eye(4)
+            m0[:3, :3] = rotation_matrix(t * 0.4, t, 0.15 * math.sin(t))
+            objects.append((meshes[0], m0))
+            objects.append((meshes[1], np.eye(4)))

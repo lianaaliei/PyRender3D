@@ -291,3 +291,40 @@ def animate(scene_name, n_frames, out_prefix, width=560, height=560):
             m0[:3, :3] = rotation_matrix(t * 0.4, t, 0.15 * math.sin(t))
             objects.append((meshes[0], m0))
             objects.append((meshes[1], np.eye(4)))
+
+        cam_radius = 4.6
+        cam_pos = np.array([
+            cam_radius * math.cos(t * 0.5),
+            1.6 + 0.3 * math.sin(t * 0.7),
+            cam_radius * math.sin(t * 0.5),
+        ])
+        light_pos = np.array([3.0 * math.cos(t * 1.3), 3.5, 3.0 * math.sin(t * 1.3)])
+
+        img_arr = renderer.render(objects, cam_pos, np.array([0.0, 0.0, 0.0]), light_pos)
+        frames.append(Image.fromarray(img_arr))
+        print(f"  frame {f + 1}/{n_frames} rendered", end="\r")
+
+    print()
+    png_path = f"{out_prefix}.png"
+    gif_path = f"{out_prefix}.gif"
+    frames[len(frames) // 3].save(png_path)
+    frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=40, loop=0)
+    return png_path, gif_path
+
+
+def main():
+    parser = argparse.ArgumentParser(description="PyRender3D — a from-scratch software 3D renderer")
+    parser.add_argument("--scene", choices=["sphere", "torus", "showcase"], default="showcase")
+    parser.add_argument("--frames", type=int, default=90)
+    parser.add_argument("--width", type=int, default=560)
+    parser.add_argument("--height", type=int, default=560)
+    parser.add_argument("--out", default="render")
+    args = parser.parse_args()
+
+    print(f"Rendering scene '{args.scene}' — {args.frames} frames at {args.width}x{args.height}")
+    png, gif = animate(args.scene, args.frames, args.out, args.width, args.height)
+    print(f"Saved {png} and {gif}")
+
+
+if __name__ == "__main__":
+    main()

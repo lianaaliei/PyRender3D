@@ -313,7 +313,7 @@ def animate(scene_name, n_frames, out_prefix, width=560, height=560):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="PyRender3D — a from-scratch software 3D renderer")
+    parser = argparse.ArgumentParser(description="PyRender3D · a from-scratch software 3D renderer")
     parser.add_argument("--scene", choices=["sphere", "torus", "showcase"], default="showcase")
     parser.add_argument("--frames", type=int, default=90)
     parser.add_argument("--width", type=int, default=560)
@@ -321,7 +321,7 @@ def main():
     parser.add_argument("--out", default="render")
     args = parser.parse_args()
 
-    print(f"Rendering scene '{args.scene}' — {args.frames} frames at {args.width}x{args.height}")
+    print(f"Rendering scene '{args.scene}', {args.frames} frames at {args.width}x{args.height}")
     png, gif = animate(args.scene, args.frames, args.out, args.width, args.height)
     print(f"Saved {png} and {gif}")
 
